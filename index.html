@@ -247,7 +247,7 @@
     <script src="app.js?v=2.0"></script>
   <script data-paper-lead-rules>
  (() => {
-  const config={"file":"index.html","rows":[["評估摘要",".summary-band .summary-item"]]};
+  const config={"file":"index.html","rows":[["評估摘要","#decisionText"],["最近 HbA1c","#latestA1c,#a1cNote"]],"scope":".app-shell","title":":scope > .topbar"};
   const wraps = '#paper-spotlight';
   const clear=()=>document.querySelector(wraps)?.remove();
   const normalize=s=>String(s).replace(/\s+/g,' ').trim();
@@ -268,7 +268,7 @@
     const values=[...new Set([...root.querySelectorAll(selector)]
       .filter(n=>shown(n,root,config.locked))
       .map(n=>normalize(n.innerText||n.textContent))
-      .filter(t=>t&&t.length<=220&&!/^(?:[-—–.]+|待輸入|待填寫|未填|未評估|尚未產生報告。?)$/.test(t)&&!/^(?:請(?:先)?輸入|尚未填寫|尚未評估)/.test(t)))];
+      .filter(t=>t&&t!=='無資料'&&t.length<=220&&!/^(?:[-—–.]+|待輸入|待填寫|未填|未評估|尚未產生報告。?)$/.test(t)&&!/^(?:請(?:先)?輸入|尚未填寫|尚未評估)/.test(t)))];
     const joined=values.join('；');
     if(joined&&joined.length<=250&&size+joined.length<=550){ rows.push([label,joined]);size+=joined.length; }
    }
