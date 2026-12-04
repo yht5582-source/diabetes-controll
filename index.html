@@ -380,6 +380,25 @@
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="app.js?v=2.1"></script>
+<style data-hba1c-red-v1>
+#latestA1c[data-met="false"]:not(.hba1c-high){color:inherit!important}
+#latestA1c.hba1c-high,#baselineA1c.hba1c-high,#followBody input.hba1c-high,.paper-spotlight .hba1c-high{color:#b42318!important;font-weight:700;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+</style>
+<script data-hba1c-red-v1>
+(() => {
+  const isHigh=value=>Number.isFinite(value)&&value>8;
+  const previous=updateSummary;
+  function markHbA1c(){
+    const summary=a1cSummary(state.patient,state.follows);
+    el('latestA1c').classList.toggle('hba1c-high',isHigh(summary.value??summary.baseline));
+    for(const input of document.querySelectorAll('#baselineA1c,#followBody input[data-field="a1c"]')){
+      input.classList.toggle('hba1c-high',isHigh(input.valueAsNumber));
+    }
+  }
+  updateSummary=function(){previous();markHbA1c();};
+  markHbA1c();
+})();
+</script>
 <script data-batch-cohort-v1>
 (() => {
   'use strict';
@@ -547,7 +566,9 @@
    const head=document.createElement('h2');head.textContent='列印重點';panel.append(head);
    for(const [label,value] of rows){
     const p=document.createElement('p'),b=document.createElement('b');
-    b.textContent=label+'：';p.append(b,document.createTextNode(value));panel.append(p);
+    b.textContent=label+'：';p.append(b,document.createTextNode(value));
+    if(label==='最近 HbA1c'&&document.getElementById('latestA1c')?.classList.contains('hba1c-high'))p.classList.add('hba1c-high');
+    panel.append(p);
    }
    const note=document.createElement('small');note.textContent='摘自本頁既有結果；完整判讀與限制見下方。';panel.append(note);
    const title=[...root.querySelectorAll(config.title||':scope > h1,:scope > .print-header,:scope > .print-head,:scope > header')].find(n=>n.parentElement===root&&shown(n,root,config.locked));
