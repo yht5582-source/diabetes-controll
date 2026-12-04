@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
     <title>糖尿病控制不良評估</title>
     <link rel="stylesheet" href="styles.css?v=2.0" />
   <style data-paper-lead-style>
@@ -21,6 +22,19 @@
   .paper-spotlight b{font-weight:750}
  }
  </style>
+<style>
+#batchPanel{margin:0 0 14px;padding:15px 18px;border-radius:12px;border:1px solid #8cb5a2;background:#eff8f3;color:#17382b}
+#batchPanel h2{margin:0 0 6px;font-size:1.1rem}
+#batchPanel p{margin:7px 0}
+#batchPanel .batch-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+#batchPanel button{color:#17382b;border:1px solid #8cb5a2;background:#fff}
+#batchPanel button:disabled{opacity:.6}
+#batchInput{max-width:100%}
+#batchPicker{min-width:95px;font:inherit;padding:6px}
+#batchStatus{font-weight:700}
+#batchStatus:empty{display:none}
+@media print{#batchPanel{display:none!important}}
+</style>
 </head>
   <body>
     <main class="app-shell">
@@ -42,6 +56,29 @@
           <a class="tool-button ghost" href="糖尿病控制不良原因評估表_協作追蹤評值版.xlsx" download>下載 Excel</a>
         </div>
       </header>
+      <section id="batchPanel" aria-labelledby="batchTitle">
+        <h2 id="batchTitle">整批匯入與切換個案</h2>
+        <p>可選一份整批 JSON，或同時選多份單一個案 JSON。請使用個案代碼，病歷號留空。</p>
+        <div class="batch-line">
+          <label for="batchInput"><b>整批匯入</b></label>
+          <input id="batchInput" type="file" multiple accept=".json,application/json" />
+        </div>
+        <p>整批資料只留在本分頁；重新整理或關閉前請先備份。列印及單一匯出只包含目前個案。</p>
+        <div id="batchControls" hidden>
+          <div class="batch-line">
+            <label for="batchPicker">個案代碼</label><select id="batchPicker"></select>
+            <button id="batchPrev" class="tool-button" type="button">上一位</button>
+            <button id="batchNext" class="tool-button" type="button">下一位</button>
+            <strong id="batchCount" aria-live="polite"></strong>
+          </div>
+          <div class="batch-line">
+            <button id="batchBackup" class="tool-button" type="button">備份整批</button>
+            <button id="batchExit" class="tool-button" type="button">離開整批模式</button>
+          </div>
+        </div>
+        <p id="batchStatus" role="status"></p>
+      </section>
+
 
       <nav class="section-nav" aria-label="區段">
         <a href="#sec-patient">1 基本資料</a>
@@ -343,6 +380,141 @@
     </main>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="app.js?v=2.1"></script>
+<script data-batch-cohort-v1>
+(() => {
+  'use strict';
+  const tag = 'diabetes-controll-cohort-v1';
+  const maxBytes = 10 * 1024 * 1024;
+  const codeValid = id => typeof id === 'string' && /^[A-Z][0-9]{2,5}$/.test(id);
+  const record = x => x && typeof x === 'object' && !Array.isArray(x);
+  const allowedPatient = ['patientName','chartNo','assessor','dmType','initialDate','plannedFollowDate','baselineA1c','targetA1c','treatment','primaryIssue','doctorInitial','careGoal'];
+  const allowedScore = Object.keys(freshState().scores);
+  const cols = {causes:['present','plan','status','note'],actions:['measure','owner','due','status','note'],roles:Object.keys(blankRole()),follows:followFields};
+  const originalSave = save, originalSchedule = scheduleSave;
+  const singleButtons = [el('newBtn'), el('importInput')];
+  const picker = el('batchPicker'), panel = el('batchControls'), status = el('batchStatus');
+  let single, cases = new Map(), active = '', changed = false, busy = false;
+  function selectStrings(obj,keys) {
+    if (!record(obj)) throw Error('format');
+    const pairs=[];
+    for (const k of keys) if (Object.hasOwn(obj,k)) {
+      if (typeof obj[k] !== 'string' || obj[k].length > 50000) throw Error('format');
+      pairs.push([k,obj[k]]);
+    }
+    return Object.fromEntries(pairs);
+  }
+  function normalize(id,obj) {
+    if (!codeValid(id) || !record(obj) || !record(obj.patient) || obj.patient.patientName !== id || obj.patient.chartNo) throw Error('code');
+    const clean = {patient:selectStrings(obj.patient,allowedPatient),scores:selectStrings(obj.scores,allowedScore),scoreNotes:selectStrings(obj.scoreNotes,allowedScore)};
+    const base = freshState();
+    for (const k of Object.keys(cols)) {
+      if (!Array.isArray(obj[k]) || obj[k].length > 1000 || (['causes','actions'].includes(k) && obj[k].length !== base[k].length)) throw Error('format');
+      clean[k]=obj[k].map(row=>selectStrings(row,cols[k]));
+    }
+    clean.patient.patientName=id;
+    clean.patient.chartNo='';
+    return applySaved(clean);
+  }
+  function say(message) { status.textContent=message; }
+  function flag() {
+    el('saveStatus').textContent=changed ? '整批模式｜有未備份修改，離開前請備份' : '整批模式｜只存在此分頁，不上傳、不寫入瀏覽器儲存空間';
+  }
+  function commit() {
+    if (active) {
+      state.patient.patientName=active;
+      state.patient.chartNo='';
+      cases.set(active,applySaved(state));
+    }
+  }
+  function pick(id,keep=true) {
+    if (!cases.has(id)) return;
+    if (keep) { flushSave(); commit(); }
+    active=id;
+    state=applySaved(cases.get(id));
+    picker.value=id;
+    const ids=[...cases.keys()], i=ids.indexOf(id);
+    el('batchCount').textContent='第 '+(i+1)+'／'+ids.length+' 位';
+    el('batchPrev').disabled=i===0;
+    el('batchNext').disabled=i===ids.length-1;
+    renderAll();
+    flag();
+  }
+  save=function(silent=true) {
+    if (!active) return originalSave(silent);
+    commit();
+    flag();
+  };
+  // Schedule property access inside the original debounce resolves to this wrapper.
+  scheduleSave=function() {
+    if (active) { changed=true; flag(); }
+    originalSchedule();
+  };
+  function lock(on) {
+    for (const button of singleButtons) button.disabled=on;
+    el('patientName').readOnly=on;
+    el('chartNo').readOnly=on;
+    panel.hidden=!on;
+  }
+  async function readBatch(files) {
+    if (busy || !files.length) return;
+    busy=true;
+    try {
+      if (files.length>500 || files.reduce((n,f)=>n+f.size,0)>maxBytes) throw Error('size');
+      const imported=new Map();
+      let resume='';
+      function add(id,data) {
+        if (imported.has(id)) throw Error('duplicate');
+        imported.set(id,normalize(id,data));
+        if (imported.size>500) throw Error('size');
+      }
+      for (const f of files) {
+        const j=JSON.parse(await f.text());
+        if (j?.app===tag && record(j.cases)) {
+          if (files.length!==1) throw Error('format');
+          for (const id of Object.keys(j.cases)) add(id,j.cases[id]);
+          resume=j.active;
+        } else if (j?.app==='diabetes-controll' && j.version===2) add(j.data?.patient?.patientName,j.data);
+        else throw Error('format');
+      }
+      if (!imported.size) throw Error('format');
+      if (active && !window.confirm('此分頁已有整批資料。載入新檔會取代目前整批，是否繼續？')) return;
+      flushSave();
+      if (!active) single=applySaved(state);
+      clearTimeout(scheduleSave.timer); scheduleSave.pending=false;
+      cases=new Map([...imported.entries()].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})));
+      changed=false;
+      picker.replaceChildren(...[...cases.keys()].map(id=>new Option(id,id)));
+      lock(true);
+      pick(cases.has(resume)?resume:cases.keys().next().value,false);
+      say('已載入 '+cases.size+' 位，可選擇個案代碼。');
+    } catch (e) {
+      const reasons={code:'個案需有一致、唯一的代碼（例如 A01），病歷號必須空白。',duplicate:'檔案內有重複個案代碼。',size:'超過 500 位或檔案總量 10 MB。',format:'檔案格式不符。'};
+      say((reasons[e.message]||'無法讀取 JSON。')+' 未更動目前資料。');
+    } finally { busy=false; }
+  }
+  el('batchInput').addEventListener('change', e=>{
+    const files=[...e.target.files]; e.target.value=''; void readBatch(files);
+  });
+  picker.addEventListener('change',e=>pick(e.target.value));
+  for(const [selector,step] of [['batchPrev',-1],['batchNext',1]]) el(selector).addEventListener('click',()=>pick([...cases.keys()][[...cases.keys()].indexOf(active)+step]));
+  el('batchBackup').addEventListener('click',()=>{
+    if(!active) return;
+    flushSave(); commit();
+    downloadBlob(new Blob([JSON.stringify({app:tag,active,cases:Object.fromEntries(cases)},null,2)],{type:'application/json'}),
+      '糖尿病評估_整批備份_'+todayIso()+'.json');
+    say('已要求下載 '+cases.size+' 位備份，請確認下載完成。');
+  });
+  el('batchExit').addEventListener('click',()=>{
+    if (!active || (changed&&!window.confirm('離開會清除整批模式未備份的修改。確定離開？'))) return;
+    clearTimeout(scheduleSave.timer); scheduleSave.pending=false;
+    state=single; active=''; changed=false; cases=new Map(); single=undefined;
+    picker.replaceChildren(); lock(false); renderAll();
+    el('saveStatus').textContent='已回到原來的單一個案；整批資料未寫入本機儲存空間';
+    say('已離開整批模式。');
+  });
+  window.addEventListener('beforeunload',e=>{if(active&&changed){e.preventDefault();e.returnValue='';}});
+})();
+</script>
   <script data-paper-lead-rules>
  (() => {
   const config={"file":"index.html","rows":[["評估摘要","#decisionText"],["最近 HbA1c","#latestA1c,#a1cNote"]],"scope":".app-shell","title":":scope > .topbar"};
@@ -389,3 +561,4 @@
  </script>
 </body>
 </html>
+
