@@ -1,0 +1,17 @@
+{
+  "name": "diabetes-controll-independent-team",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild team-care/client.mjs --bundle --format=esm --outfile=team-care/site/client.js",
+    "test": "node team-care/model.test.cjs"
+  },
+  "dependencies": {
+    "@netlify/identity": "2.0.1",
+    "@netlify/database": "2.0.4"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
