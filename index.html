@@ -26,8 +26,6 @@
 #batchPanel{margin:0 0 14px;padding:15px 18px;border-radius:12px;border:1px solid #8cb5a2;background:#eff8f3;color:#17382b}
 #batchPanel h2{margin:0 0 6px;font-size:1.1rem}
 #batchPanel p{margin:7px 0}
-#batchPanel .batch-team-entry{padding:10px 12px;border-inline-start:4px solid #27624d;border-radius:5px;background:#fff;line-height:1.55}
-#batchPanel .batch-team-entry a{color:#145442;font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
 #batchPanel .batch-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
 #batchPanel button{color:#17382b;border:1px solid #8cb5a2;background:#fff}
 #batchPanel button:disabled{opacity:.6}
@@ -60,9 +58,7 @@
       </header>
       <section id="batchPanel" aria-labelledby="batchTitle">
         <h2 id="batchTitle">整批匯入與切換個案</h2>
-        <p class="batch-team-entry"><strong>已有團隊個案？不必重新匯入。</strong><br />
-          <a href="https://dkd-case-workshop.netlify.app/team-care" target="_blank" rel="noopener noreferrer">開啟 DKD 糖尿病共照（另開分頁）</a>，使用獲授權的 DKD 帳號登入，即可接續原有資料。</p>
-        <p>下方是本分頁暫用的匯入工具，並不會同步至共照。可選一份整批 JSON，或同時選多份單一個案 JSON。請使用個案代碼，病歷號留空。</p>
+        <p>可選一份整批 JSON，或同時選多份單一個案 JSON。請使用個案代碼，病歷號留空。</p>
         <div class="batch-line">
           <label for="batchInput"><b>整批匯入</b></label>
           <input id="batchInput" type="file" multiple accept=".json,application/json" />
