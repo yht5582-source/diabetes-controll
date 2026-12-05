@@ -32,7 +32,11 @@
 #batchInput{max-width:100%}
 #batchPicker{min-width:95px;font:inherit;padding:6px}
 #batchStatus{font-weight:700}
-#batchStatus:empty{display:none}
+#batchStatus:empty,#batchVaultStatus:empty{display:none}
+#batchVault{padding:10px 12px;margin:10px 0;background:#fff;border:1px solid #8cb5a2;border-radius:8px}
+#batchVault summary{font-weight:800;cursor:pointer}
+#batchPass,#batchConfirmPass{max-width:100%;min-width:0}
+#batchVaultStatus{font-weight:750}
 @media print{#batchPanel{display:none!important}}
 </style>
 </head>
@@ -63,7 +67,19 @@
           <label for="batchInput"><b>整批匯入</b></label>
           <input id="batchInput" type="file" multiple accept=".json,application/json" />
         </div>
-        <p>整批資料只留在本分頁；重新整理或關閉前請先備份。列印及單一匯出只包含目前個案。</p>
+        <p>匯入後預設僅留在本分頁；若要下次開啟仍保留，請啟用下方的本機加密保存。列印及單一匯出只包含目前個案。</p>
+        <details id="batchVault" class="batch-vault">
+          <summary>本機加密保存（僅限受管理、非共用裝置）</summary>
+          <p>下次在同一台電腦、同一個瀏覽器開啟此頁，輸入密碼即可恢復。不上傳、不跨裝置同步。請保留另外的備份；清除網站資料或忘記密碼時，本機副本無法復原。</p>
+          <div class="batch-line"><label for="batchPass">專用密碼（至少 12 字元）</label><input id="batchPass" type="password" minlength="12" maxlength="256" autocomplete="off" spellcheck="false" /></div>
+          <div class="batch-line" id="batchConfirmRow"><label for="batchConfirmPass">再輸入一次密碼</label><input id="batchConfirmPass" type="password" maxlength="256" autocomplete="off" spellcheck="false" /></div>
+          <div class="batch-line">
+            <button id="batchEnableVault" type="button">啟用並儲存整批</button>
+            <button id="batchRestoreVault" type="button" hidden>解鎖本機整批</button>
+            <button id="batchSaveVault" type="button" hidden>立即儲存整批</button>
+          </div>
+          <p id="batchVaultStatus" role="status" aria-live="polite"></p>
+        </details>
         <div id="batchControls" hidden>
           <div class="batch-line">
             <label for="batchPicker">個案代碼</label><select id="batchPicker"></select>
@@ -413,6 +429,107 @@
   const singleButtons = [el('newBtn'), el('importInput')];
   const picker = el('batchPicker'), panel = el('batchControls'), status = el('batchStatus');
   let single, cases = new Map(), active = '', changed = false, busy = false;
+  // Keep the unlock key and plaintext in memory only; the persistent copy is authenticated ciphertext.
+  const vaultId='diabetes-controll:batch-vault:1';
+  const enc=new TextEncoder(), dec=new TextDecoder(), aad=enc.encode(vaultId);
+  let canVault=!!(window.isSecureContext&&window.crypto?.subtle&&navigator.locks), lockedRaw=null;
+  let vaultKey=null, vaultSalt, revision=0, persisted=0, saving=null, vaultWorking=false, outOfDate=false;
+  const vMessage=t=>{el('batchVaultStatus').textContent=t;};
+  const vContainer=el('batchVault'), password=el('batchPass');
+  try {lockedRaw=localStorage.getItem(vaultId);} catch {canVault=false;}
+  if(lockedRaw){vContainer.open=true;vMessage('本機已有加密整批，請輸入密碼解鎖。');}
+  if(!canVault)vMessage('此瀏覽器無法使用本機加密保存；請用「備份整批」。');
+  function vControls(){
+    el('batchEnableVault').hidden=!!lockedRaw||!!vaultKey;
+    el('batchEnableVault').disabled=!canVault||!active||vaultWorking;
+    el('batchRestoreVault').hidden=!lockedRaw||!!vaultKey;
+    el('batchRestoreVault').disabled=!canVault||vaultWorking;
+    el('batchSaveVault').hidden=!vaultKey;
+    el('batchSaveVault').disabled=vaultWorking||outOfDate;
+    password.disabled=!canVault||vaultWorking||!!vaultKey;
+    el('batchConfirmRow').hidden=!!lockedRaw||!!vaultKey;
+    el('batchConfirmPass').disabled=!canVault||vaultWorking;
+  }
+  const bytesToB64=bytes=>{
+    let binary='';
+    for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    return btoa(binary);
+  };
+  const b64ToBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  async function derive(pass,salt){
+    const material=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  const vaultPayload=()=>JSON.stringify({app:tag,active,cases:Object.fromEntries(cases)});
+  function persistVault(){
+    if(!active||!vaultKey||outOfDate)return Promise.resolve(false);
+    if(saving)return saving;
+    if(revision===persisted&&lockedRaw)return Promise.resolve(true);
+    saving=(async()=>{
+      try{
+        while(active&&vaultKey&&(revision!==persisted||!lockedRaw)){
+          commit();
+          const seq=revision;
+          const iv=crypto.getRandomValues(new Uint8Array(12));
+          const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},vaultKey,enc.encode(vaultPayload())));
+          const envelope=JSON.stringify({v:1,s:bytesToB64(vaultSalt),i:bytesToB64(iv),c:bytesToB64(cipher)});
+          await navigator.locks.request(vaultId,()=>{
+            if(localStorage.getItem(vaultId)!==lockedRaw){outOfDate=true;throw Error('stale');}
+            localStorage.setItem(vaultId,envelope);
+            lockedRaw=envelope;
+          });
+          persisted=seq;
+        }
+        vMessage('已加密儲存到此瀏覽器。');
+        return true;
+      }catch(e){
+        vMessage(e.message==='stale'?'另一分頁已更新本機副本。本分頁未覆蓋它；請先「備份整批」，再重新開啟。':'本機加密儲存未完成，原有副本未覆蓋。請「備份整批」保留修改。');
+        return false;
+      }finally{saving=null;vControls();flag();}
+    })();
+    return saving;
+  }
+  function vEnd(){vaultKey=null;vaultSalt=null;outOfDate=false;revision=0;persisted=0;}
+  async function vAction(restore){
+    if(!canVault||vaultWorking||vaultKey||(!restore&&!active))return;
+    if(restore&&active&&!window.confirm('解鎖會切換到本機已儲存的整批。請先備份目前分頁的修改。確定切換？'))return;
+    const pass=password.value, check=el('batchConfirmPass').value;
+    password.value='';el('batchConfirmPass').value='';
+    if(!restore&&(pass.length<12||pass.length>256)){vMessage('請設定至少 12 字元的專用密碼。忘記密碼無法復原。');return;}
+    if(!restore&&pass!==check){vMessage('兩次密碼不一致，尚未儲存。');return;}
+    if(!pass){vMessage('請輸入本機加密密碼。');return;}
+    vaultWorking=true;vControls();
+    try{
+      const current=localStorage.getItem(vaultId);
+      if(restore){
+        if(!current)throw Error('missing');
+        const e=JSON.parse(current);
+        if(e.v!==1)throw Error('format');
+        const salt=b64ToBytes(e.s), iv=b64ToBytes(e.i);
+        if(salt.length!==16||iv.length!==12)throw Error('format');
+        const key=await derive(pass,salt);
+        const j=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad},key,b64ToBytes(e.c))));
+        if(j.app!==tag||!record(j.cases))throw Error('format');
+        const ids=Object.keys(j.cases);
+        if(!ids.length||ids.length>500)throw Error('format');
+        const restored=new Map(ids.map(id=>[id,normalize(id,j.cases[id])]));
+        lockedRaw=current;vaultKey=key;vaultSalt=salt;
+        mount(restored,j.active);
+        vMessage('已解鎖並載入本機的 '+cases.size+' 位個案。');
+      }else{
+        if(current){lockedRaw=current;vMessage('此瀏覽器已有整批副本，請先解鎖；未覆蓋原資料。');return;}
+        vaultSalt=crypto.getRandomValues(new Uint8Array(16));vaultKey=await derive(pass,vaultSalt);
+        revision=1;persisted=0;
+        if(!await persistVault())vEnd();
+      }
+    }catch{
+      vMessage(restore?'未能解鎖。請核對密碼；原資料未更動。':'未能啟用本機加密保存。請先備份整批。');
+    }finally{vaultWorking=false;vControls();if(active)flag();}
+  }
+  el('batchEnableVault').onclick=()=>void vAction(false);
+  el('batchRestoreVault').onclick=()=>void vAction(true);
+  el('batchSaveVault').onclick=()=>{flushSave();void persistVault();};
+  vControls();
   function selectStrings(obj,keys) {
     if (!record(obj)) throw Error('format');
     const pairs=[];
@@ -436,7 +553,9 @@
   }
   function say(message) { status.textContent=message; }
   function flag() {
-    el('saveStatus').textContent=changed ? '整批模式｜有未備份修改，離開前請備份' : '整批模式｜只存在此分頁，不上傳、不寫入瀏覽器儲存空間';
+    el('saveStatus').textContent=vaultKey
+      ? (outOfDate?'整批模式｜本機副本有較新版本，請先備份此分頁':revision!==persisted?'整批模式｜尚有修改未加密儲存':'整批模式｜已加密儲存在此瀏覽器')
+      : changed?'整批模式｜有未備份修改，離開前請備份':'整批模式｜暫留本分頁，尚未啟用加密保存';
   }
   function commit() {
     if (active) {
@@ -462,10 +581,11 @@
     if (!active) return originalSave(silent);
     commit();
     flag();
+    if(vaultKey)void persistVault();
   };
   // Schedule property access inside the original debounce resolves to this wrapper.
   scheduleSave=function() {
-    if (active) { changed=true; flag(); }
+    if (active) { changed=true; revision++; flag(); }
     originalSchedule();
   };
   function lock(on) {
@@ -474,8 +594,19 @@
     el('chartNo').readOnly=on;
     panel.hidden=!on;
   }
+  function mount(imported,resume){
+    if(!active){flushSave();single=applySaved(state);}
+    clearTimeout(scheduleSave.timer); scheduleSave.pending=false;
+    cases=new Map([...imported.entries()].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})));
+    changed=false;
+    picker.replaceChildren(...[...cases.keys()].map(id=>new Option(id,id)));
+    lock(true);
+    pick(cases.has(resume)?resume:cases.keys().next().value,false);
+    vControls();
+  }
   async function readBatch(files) {
-    if (busy || !files.length) return;
+    if (busy || vaultWorking || !files.length) return;
+    if(vaultKey){say('請先完成儲存並離開整批模式；本機加密副本不會被新匯入的檔案覆蓋。');return;}
     busy=true;
     try {
       if (files.length>500 || files.reduce((n,f)=>n+f.size,0)>maxBytes) throw Error('size');
@@ -497,14 +628,7 @@
       }
       if (!imported.size) throw Error('format');
       if (active && !window.confirm('此分頁已有整批資料。載入新檔會取代目前整批，是否繼續？')) return;
-      flushSave();
-      if (!active) single=applySaved(state);
-      clearTimeout(scheduleSave.timer); scheduleSave.pending=false;
-      cases=new Map([...imported.entries()].sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true})));
-      changed=false;
-      picker.replaceChildren(...[...cases.keys()].map(id=>new Option(id,id)));
-      lock(true);
-      pick(cases.has(resume)?resume:cases.keys().next().value,false);
+      mount(imported,resume);
       say('已載入 '+cases.size+' 位，可選擇個案代碼。');
     } catch (e) {
       const reasons={code:'個案需有一致、唯一的代碼（例如 A01），病歷號必須空白。',duplicate:'檔案內有重複個案代碼。',size:'超過 500 位或檔案總量 10 MB。',format:'檔案格式不符。'};
@@ -523,15 +647,20 @@
       '糖尿病評估_整批備份_'+todayIso()+'.json');
     say('已要求下載 '+cases.size+' 位備份，請確認下載完成。');
   });
-  el('batchExit').addEventListener('click',()=>{
-    if (!active || (changed&&!window.confirm('離開會清除整批模式未備份的修改。確定離開？'))) return;
+  el('batchExit').addEventListener('click',async()=>{
+    if(!active||vaultWorking)return;
+    if(vaultKey){
+      flushSave();
+      if(!await persistVault()&&!window.confirm('本機副本未更新。離開前建議先備份整批，確定仍要離開？'))return;
+    }else if(changed&&!window.confirm('離開會清除整批模式未備份的修改。確定離開？'))return;
     clearTimeout(scheduleSave.timer); scheduleSave.pending=false;
     state=single; active=''; changed=false; cases=new Map(); single=undefined;
-    picker.replaceChildren(); lock(false); renderAll();
-    el('saveStatus').textContent='已回到原來的單一個案；整批資料未寫入本機儲存空間';
+    vEnd();picker.replaceChildren(); lock(false); renderAll();vControls();
+    if(lockedRaw)vMessage('本機加密整批仍保留，須重新輸入密碼解鎖。');
+    el('saveStatus').textContent='已回到原來的單一個案。';
     say('已離開整批模式。');
   });
-  window.addEventListener('beforeunload',e=>{if(active&&changed){e.preventDefault();e.returnValue='';}});
+  window.addEventListener('beforeunload',e=>{if(active&&(vaultKey?(revision!==persisted||outOfDate):(changed||vaultWorking))){e.preventDefault();e.returnValue='';}});
 })();
 </script>
   <script data-paper-lead-rules>
