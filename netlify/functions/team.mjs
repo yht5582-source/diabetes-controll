@@ -10,11 +10,19 @@ export default async function handler(req){
   if((origin&&origin!==url.origin)||(req.method==='POST'&&origin!==url.origin))return fail(403,'請在共照頁操作');
   const user=await getUser();
   if(!user?.id)return fail(401,'請先登入');
+  // A verified full Identity account is required; a fallback claim without confirmation is insufficient.
+  if(!user.confirmedAt)return fail(403,'請先完成受邀信箱驗證');
+  const allowedRoles={doctor:'醫師',dietitian:'營養師',educator:'衛教師'};
+  const assigned=(Array.isArray(user.roles)?[...new Set(user.roles)]:[]).filter(x=>Object.hasOwn(allowedRoles,x));
+  if(assigned.length!==1)return fail(403,'此帳號尚未取得明確的試用職類');
+  const [trialRole]=assigned;
+  const label=(typeof user.name==='string'?user.name.trim().slice(0,80):'')||allowedRoles[trialRole];
   const db=getDatabase(), code=url.searchParams.get('code');
   const conn=await db.pool.connect();
   try{
    await conn.query('BEGIN');
-   const member=(await conn.query('SELECT id,label,role FROM team_trial_member WHERE id=$1 AND active FOR SHARE',[user.id])).rows[0];
+   await conn.query('INSERT INTO team_trial_member(id,label,role) VALUES($1,$2,$3) ON CONFLICT (id) DO NOTHING',[user.id,label,trialRole]);
+   const member=(await conn.query('SELECT id,label,role FROM team_trial_member WHERE id=$1 AND active AND role=$2 FOR SHARE',[user.id,trialRole])).rows[0];
    if(!member){await conn.query('ROLLBACK');return fail(403,'此帳號尚未取得試用權限');}
    if(req.method==='GET'&&!code){
     const cases=(await conn.query('SELECT code FROM team_trial_case ORDER BY code')).rows.map(x=>x.code);
