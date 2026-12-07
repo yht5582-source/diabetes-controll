@@ -76,24 +76,56 @@ async function open(){
   await load(d.cases[0]);
  }catch(e){say('authStatus',e.message,e.status!==401);}
 }
+function showPasswordSetup(kind){
+ $('emailLabel').hidden=$('email').hidden=true;$('email').required=false;
+ $('loginTitle').textContent=kind==='invite'?'接受測試邀請並設定密碼':'重設密碼';
+ $('authSubmit').textContent='設定密碼';
+ $('password').autocomplete='new-password';
+ $('passwordHelp').hidden=false;
+}
 $('authForm').onsubmit=async e=>{
  e.preventDefault();$('authSubmit').disabled=true;
  const pass=$('password').value;$('password').value='';
+ const mode=invite?'invite':recovery?'recovery':'login';
  try{
-  if(invite){await acceptInvite(invite,pass);invite=null;}
-  else if(recovery){await recoverPassword(recovery,pass);recovery=null;}
-  else await login($('email').value,pass);
+  if(mode==='invite'||mode==='recovery'){
+   const user=mode==='invite'?await acceptInvite(invite,pass):await recoverPassword(recovery,pass);
+   invite=recovery=null;
+   try{await login(user.email,pass);}
+   catch{
+    $('emailLabel').hidden=$('email').hidden=false;$('email').required=true;
+    $('email').value=user.email;$('loginTitle').textContent='受邀成員登入';
+    $('authSubmit').textContent='登入';$('password').autocomplete='current-password';
+    $('passwordHelp').hidden=true;
+    say('authStatus','新密碼已設定，請用同一組新密碼登入。',true);
+    return;
+   }
+  }else await login($('email').value,pass);
   await open();
- }catch{say('authStatus','未能登入或設定密碼，請核對邀請及帳號。',true);}
+ }catch(e){
+  const message=String(e?.message??'').toLowerCase();
+  const passwordRule=/password.{0,65}(minimum|at least|too short|too weak|characters|length)|(minimum|too short|too weak).{0,65}password/.test(message);
+  const rejectedLink=/invalid.{0,24}token|token.{0,24}(expired|invalid)|expired.{0,24}token/.test(message);
+  const failure=mode==='login'?'登入失敗，請確認使用受邀的院內信箱與本網站密碼。':
+   passwordRule?'這組新密碼未符合登入服務的要求。請改用瀏覽器建議的強密碼，或使用至少 12 個字元後再試。':
+   rejectedLink?'這個設定連結已失效或已使用。請使用最新一封信，若仍失敗請聯絡管理員。':
+   '未能設定新密碼，無法確認原因。請聯絡管理員，不要提供密碼或信件連結。';
+  say('authStatus',failure,true);
+ }
  finally{$('authSubmit').disabled=false;}
 };
 try{
- const state=await handleAuthCallback();
- if(state?.type==='invite'||state?.type==='recovery'){
-  if(state.type==='invite')invite=state.token;else recovery=state.token;
-  $('emailLabel').hidden=$('email').hidden=true;$('email').required=false;
-  $('loginTitle').textContent=invite?'接受測試邀請並設定密碼':'重設密碼';
-  $('authSubmit').textContent='設定密碼';
-  $('password').autocomplete='new-password';
- }else await open();
-}catch{say('authStatus','未能讀取登入狀態，請使用有效的邀請或重新登入。',true);}
+ // Keep recovery unredeemed until the user actually submits a new password.
+ // SDK 2.0.1's handleAuthCallback redeems recovery immediately and returns user, not a token.
+ const params=new URLSearchParams(location.hash.slice(1));
+ const recoveryToken=params.get('recovery_token');
+ if(recoveryToken && !params.has('access_token') && !params.has('confirmation_token')){
+  recovery=recoveryToken;
+  history.replaceState(history.state,'',location.pathname+location.search);
+  showPasswordSetup('recovery');
+ }else{
+  const state=await handleAuthCallback();
+  if(state?.type==='invite'&&state.token){invite=state.token;showPasswordSetup('invite');}
+  else await open();
+ }
+}catch{say('authStatus','未能讀取登入狀態，請使用最新的邀請或重設信。',true);}
