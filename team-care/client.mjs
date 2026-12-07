@@ -83,6 +83,12 @@ function showPasswordSetup(kind){
  $('password').autocomplete='new-password';
  $('passwordHelp').hidden=false;
 }
+function showLoginForm(email){
+ $('emailLabel').hidden=$('email').hidden=false;$('email').required=true;
+ $('email').value=email||'';$('loginTitle').textContent='受邀成員登入';
+ $('authSubmit').textContent='登入';$('password').autocomplete='current-password';
+ $('passwordHelp').hidden=true;
+}
 $('authForm').onsubmit=async e=>{
  e.preventDefault();$('authSubmit').disabled=true;
  const pass=$('password').value;$('password').value='';
@@ -91,12 +97,9 @@ $('authForm').onsubmit=async e=>{
   if(mode==='invite'||mode==='recovery'){
    const user=mode==='invite'?await acceptInvite(invite,pass):await recoverPassword(recovery,pass);
    invite=recovery=null;
+   showLoginForm(user.email);
    try{await login(user.email,pass);}
    catch{
-    $('emailLabel').hidden=$('email').hidden=false;$('email').required=true;
-    $('email').value=user.email;$('loginTitle').textContent='受邀成員登入';
-    $('authSubmit').textContent='登入';$('password').autocomplete='current-password';
-    $('passwordHelp').hidden=true;
     say('authStatus','新密碼已設定，請用同一組新密碼登入。',true);
     return;
    }

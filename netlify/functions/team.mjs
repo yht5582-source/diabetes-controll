@@ -1,4 +1,5 @@
 import { getUser } from '@netlify/identity';
+import { fullVerifiedIdentity } from '../lib/verified-identity.mjs';
 import { getDatabase } from '@netlify/database';
 export const config={path:'/api/team'};
 const fail=(status,error)=>output({error},status);
@@ -8,10 +9,11 @@ export default async function handler(req){
   const url=new URL(req.url), origin=req.headers.get('origin');
   if(req.method!=='GET'&&req.method!=='POST')return fail(405,'不支援的操作');
   if((origin&&origin!==url.origin)||(req.method==='POST'&&origin!==url.origin))return fail(403,'請在共照頁操作');
-  const user=await getUser();
-  if(!user?.id)return fail(401,'請先登入');
-  // A verified full Identity account is required; a fallback claim without confirmation is insufficient.
-  if(!user.confirmedAt)return fail(403,'請先完成受邀信箱驗證');
+  const identity=await fullVerifiedIdentity(req,await getUser());
+  if(identity.status===401)return fail(401,'請以已受邀帳號重新登入');
+  if(identity.status===403)return fail(403,'請先完成受邀信箱驗證');
+  if(!identity.user)return fail(503,'暫時無法核對信箱驗證狀態。請稍後重新登入，不必重設密碼。');
+  const user=identity.user;
   const allowedRoles={doctor:'醫師',dietitian:'營養師',educator:'衛教師'};
   const assigned=(Array.isArray(user.roles)?[...new Set(user.roles)]:[]).filter(x=>Object.hasOwn(allowedRoles,x));
   if(assigned.length!==1)return fail(403,'此帳號尚未取得明確的試用職類');
