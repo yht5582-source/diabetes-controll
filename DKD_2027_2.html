@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DKD｜腎臟保護複評</title>
+<style>*{box-sizing:border-box}body{background:#f1f5f5;color:#173849;font:16px/1.6 system-ui;margin:auto;max-width:1050px;padding:20px}header{background:#10374b;color:white;padding:22px;border-radius:14px}h1{margin:4px 0;font-size:26px}small,a{color:#08756c}header small{color:#93e6cd}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}section,article,details{background:white;border-radius:12px;padding:16px;margin:12px 0}article{border-left:5px solid #118676}article.warn{border-color:#c0661b;background:#fff6e9}h3{margin:0;font-size:17px}form{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:14px;min-width:0}input,select,button{font:inherit;padding:9px;border:1px solid #acc2c7;border-radius:6px;background:white;color:inherit}input,select{width:100%}button{margin:8px 3px;cursor:pointer}button:hover{background:#cdeee9}summary{cursor:pointer;font-weight:bold}@media(max-width:720px){main{display:block}body{padding:10px}}@media print{button{display:none}article,section{break-inside:avoid}}</style>
+<header><small>ADA 2027　/　CHAPTER 11　 •　院內測試版 2027.2</small><h1>糖尿病與腎臟保護複評</h1>只供教學與轉介討論。請使用合成資料，頁面不儲存輸入值。</header>
+<div id=examples></div><main><section><h3>評估條件</h3><p>eGFR 單位為 mL/min/1.73 m²。請使用相同估算方法。CKD 狀態由臨床確認。</p><form autocomplete=off></form></section><div id=out aria-live=polite></div></main>
+<details open><summary>判讀依據與限制</summary>
+<p>11.4 A　血壓及 eGFR 正常、UACR &lt;30 時，不建議單為預防 CKD 使用 ACEi／ARB。其他適應症另評。</p>
+<p>11.8 成人 C、兒少 E　CKD 或透析者可評估 CGM 或 AID，考量低血糖、設備適用性與操作能力。11.9 A　安全可達時控制至 &lt;130/80 mmHg，鼓勵 SBP &lt;120。透析、衰弱或姿勢性低血壓者個別評估，保留 IDH 監測。</p>
+<p>11.10b–c　降幅＝（基期－追蹤）÷基期。肌酸酐升幅另列，不替代 AKI 評估。超過門檻需查因，勿自動停藥。11.16　eGFR 低於 20 的續用證據為腎臟 B、心血管 C。</p>
+<p>11.13 A　糖尿病合併 CKD 及白蛋白尿，eGFR ≥25 時評估有實證的 nsMRA。開始前確認血鉀、禁忌與當地仿單，開始後一個月監測血鉀。11.14 B 為特定成人同時啟動兩藥的選項。</p>
+<a href="https://doi.org/10.2337/dc27-S011" target="_blank" rel="noreferrer">ADA 2027 第 11 章原文</a>　｜　2026-12-17　未涵蓋完整用藥條件，無自動醫囑。</details>
+<details><summary>院內試辦指標與版本變更</summary>沿用 K02 初級預防評估、K03 使用、K04 nsMRA 評估、K05 安全監測、K06 聯合評估、G03／G06 科技評估、C05 血壓個別化。各項以適用者為分母，未知另列。沿用院內草案，非 ADA 達標率或 CKD 認證要求。本版新增 11.13 及安全分流，未回寫統計。</details>
+<script>
+const f=document.querySelector('form'),Y='是',N='否',U='待確認',fields={d:['糖尿病類型','T2DM','T1DM','其他'],c:['已確診 CKD',Y,N],k:['腎臟替代治療','無','透析','移植'],a:['成人',Y,N],v:['ASCVD 或具其風險',Y,N],s:['已用 SGLT2i',Y,N],r:['已用 ACEi／ARB',Y,N],m:['已用 nsMRA',Y,N],h:['體液容積不足',Y,N],z:['AKI、急重症、禁食、疑似 DKA、高血鉀或症狀性低血壓',Y,N],b:['基期 eGFR'],e:['目前 eGFR'],u:['確認 UACR（mg/g）'],p:['基期 Scr（mg/dL）'],q:['目前 Scr（mg/dL）']}
+for(let [id,[t,...opts]] of Object.entries(fields))f.insertAdjacentHTML('beforeend','<label>'+t+(opts.length?'<select name='+id+'>'+[U,...opts].map(x=>'<option>'+x+'</option>').join('')+'</select>':'<input name='+id+' type=number min=0 step=any>')+'</label>')
+function run(){
+let X=Object.fromEntries(new FormData(f)),{d,c,k,a,v,s,r,m,h,z}=X,[b,e,u,p,q]=['b','e','u','p','q'].map(i=>X[i]===''?NaN:+X[i]),o=''
+function add(t,l,w=false){o+='<article class="'+(w?'warn':'')+'"><h3>'+t+'</h3>'+l+'</article>'}
+let safe=h===N&&z===N,ok=e>0&&Number.isFinite(e),ck=c===Y,adult=a===Y,t=d==='T2DM',stop=k!=='無'||!safe||!adult||!ok||!['T2DM','T1DM'].includes(d)||c===U
+if(!safe)add('安全優先','先排除容積不足與急性風險。疑似 DKA 或急重症立即就醫評估。',true)
+if(k!=='無')add('腎臟替代治療',k===U?'先確認透析及移植狀態。':'已達 SGLT2i 常規續用終點，交由透析或移植團隊複評。',true)
+if(ck||k==='透析')add('11.8 · 11.9','評估 CGM／AID 與個別血壓目標，詳見下方。')
+let rate=b>0&&ok?100*(b-e)/b:NaN,over=10*e<7*b
+add('11.10c　RAS 阻斷劑',Number.isFinite(rate)?'eGFR 降幅 '+rate.toFixed(3)+'%（負值表示上升）。'+(over?'超過 30%，複評原因。':stop||r!==Y?'未超過 30%，仍需確認用藥與適用條件。':'未超過 30%，符合此項續用條件，追蹤血鉀與腎功能。'):'需填兩次有效 eGFR。',over||stop)
+if(p>0&&q>0)add('Scr 變化','升幅 '+(100*(q-p)/p).toFixed(2)+'%，獨立評估 AKI。')
+if(stop)add('用藥評估暫緩','確認成人、糖尿病類別、CKD、腎臟替代治療、eGFR 及安全條件後再評估。',true)
+else if(!ck)add('11.4／11.5　初級預防',e<60||u>=30||!(u>=0)?'請核對 UACR、腎功能與慢性病程。':t&&v===Y?'可考慮 SGLT2i 初級預防，另核對適應症。':'未確認符合 11.5，請核對類型與 ASCVD 風險。')
+else{
+if(t)add('11.11／11.16　SGLT2i',s===U?'請確認用藥史。':s===Y?'已使用且能耐受，可評估續用至透析或腎移植。':e>=20?'達啟動門檻，評估有實證的品項。':'低於一般啟動門檻。')
+add('11.13　nsMRA',m===Y?'核對啟動後一個月血鉀及後續追蹤。':m===U?'請確認使用狀態。':u>=30&&e>=25?'符合腎功能及白蛋白尿篩選條件，複核血鉀及當地適應症。啟動後一個月驗血鉀。':'未確認符合篩選條件。')
+if(t&&r===Y&&s===N&&m===N&&u>=100&&e>=30&&e<=90)add('11.14　聯合治療','可討論同時啟動 SGLT2i 與 finerenone，先確認血鉀與用藥安全。')}
+out.innerHTML=o}
+f.oninput=run;f.onsubmit=e=>e.preventDefault()
+let base={d:'T2DM',c:Y,k:'無',a:Y,v:Y,s:N,r:Y,m:N,h:N,z:N,b:60,e:42,u:100,p:1,q:1.35}
+for(let [n,x] of Object.entries({'30% 邊界':base,'初級預防':{...base,c:N,b:95,e:95,u:10,r:N,p:'',q:''},'低於 20 續用':{...base,e:18,b:19,s:Y},'透析':{...base,k:'透析',s:Y},'清空':{}})){let l=document.createElement('button');l.textContent=n;l.onclick=()=>{f.reset();for(let i in x)f.elements[i].value=x[i];run()};examples.append(l)}examples.insertAdjacentHTML('beforeend','<button onclick="print()">列印</button>');run()
+</script></html>
