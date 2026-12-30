@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DKD｜腎臟保護複評</title>
 <style>*{box-sizing:border-box}body{background:#f1f5f5;color:#173849;font:16px/1.6 system-ui;margin:auto;max-width:1050px;padding:20px}header{background:#10374b;color:white;padding:22px;border-radius:14px}h1{margin:4px 0;font-size:26px}small,a{color:#08756c}header small{color:#93e6cd}main{display:grid;grid-template-columns:1fr 1fr;gap:16px}section,article,details{background:white;border-radius:12px;padding:16px;margin:12px 0}article{border-left:5px solid #118676}article.warn{border-color:#c0661b;background:#fff6e9}h3{margin:0;font-size:17px}form{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:14px;min-width:0}input,select,button{font:inherit;padding:9px;border:1px solid #acc2c7;border-radius:6px;background:white;color:inherit}input,select{width:100%}button{margin:8px 3px;cursor:pointer}button:hover{background:#cdeee9}summary{cursor:pointer;font-weight:bold}@media(max-width:720px){main{display:block}body{padding:10px}}@media print{button{display:none}article,section{break-inside:avoid}}</style>
-<header><small>ADA 2027　/　CHAPTER 11　 •　院內測試版 2027.2</small><h1>糖尿病與腎臟保護複評</h1>只供教學與轉介討論。請使用合成資料，頁面不儲存輸入值。</header>
+<header><small>ADA 2027　/　CHAPTER 11　 •　院內測試版 2027.3-draft.5</small><h1>糖尿病與腎臟保護複評</h1>只供教學與轉介討論。請使用合成資料，頁面不儲存輸入值。</header>
 <div id=examples></div><main><section><h3>評估條件</h3><p>eGFR 單位為 mL/min/1.73 m²。請使用相同估算方法。CKD 狀態由臨床確認。</p><form autocomplete=off></form></section><div id=out aria-live=polite></div></main>
 <details open><summary>判讀依據與限制</summary>
 <p>11.4 A　血壓及 eGFR 正常、UACR &lt;30 時，不建議單為預防 CKD 使用 ACEi／ARB。其他適應症另評。</p>
@@ -20,7 +20,7 @@ if(!safe)add('安全優先','先排除容積不足與急性風險。疑似 DKA �
 if(k!=='無')add('腎臟替代治療',k===U?'先確認透析及移植狀態。':'已達 SGLT2i 常規續用終點，交由透析或移植團隊複評。',true)
 if(ck||k==='透析')add('11.8 · 11.9','評估 CGM／AID 與個別血壓目標，詳見下方。')
 let rate=b>0&&ok?100*(b-e)/b:NaN,over=10*e<7*b
-add('11.10c　RAS 阻斷劑',Number.isFinite(rate)?'eGFR 降幅 '+rate.toFixed(3)+'%（負值表示上升）。'+(over?'超過 30%，複評原因。':stop||r!==Y?'未超過 30%，仍需確認用藥與適用條件。':'未超過 30%，符合此項續用條件，追蹤血鉀與腎功能。'):'需填兩次有效 eGFR。',over||stop)
+add('11.10c　RAS 阻斷劑',Number.isFinite(rate)?'eGFR 降幅 '+rate.toFixed(3)+'%（負值表示上升）。'+(over?'超過 30%，複評原因。':stop||r!==Y?'未超過 30%，仍需確認用藥與適用條件。':'未超過 30%，符合新版數值門檻；仍需核對 Scr、血鉀、AKI 與臨床安全，再決定是否續用。'):'需填兩次有效 eGFR。',over||stop)
 if(p>0&&q>0)add('Scr 變化','升幅 '+(100*(q-p)/p).toFixed(2)+'%，獨立評估 AKI。')
 if(stop)add('用藥評估暫緩','確認成人、糖尿病類別、CKD、腎臟替代治療、eGFR 及安全條件後再評估。',true)
 else if(!ck)add('11.4／11.5　初級預防',e<60||u>=30||!(u>=0)?'請核對 UACR、腎功能與慢性病程。':t&&v===Y?'可考慮 SGLT2i 初級預防，另核對適應症。':'未確認符合 11.5，請核對類型與 ASCVD 風險。')
@@ -32,4 +32,86 @@ out.innerHTML=o}
 f.oninput=run;f.onsubmit=e=>e.preventDefault()
 let base={d:'T2DM',c:Y,k:'無',a:Y,v:Y,s:N,r:Y,m:N,h:N,z:N,b:60,e:42,u:100,p:1,q:1.35}
 for(let [n,x] of Object.entries({'30% 邊界':base,'初級預防':{...base,c:N,b:95,e:95,u:10,r:N,p:'',q:''},'低於 20 續用':{...base,e:18,b:19,s:Y},'透析':{...base,k:'透析',s:Y},'清空':{}})){let l=document.createElement('button');l.textContent=n;l.onclick=()=>{f.reset();for(let i in x)f.elements[i].value=x[i];run()};examples.append(l)}examples.insertAdjacentHTML('beforeend','<button onclick="print()">列印</button>');run()
-</script></html>
+</script><section id="review29"><h2>2027.3-draft.5｜血糖代理指標與安全門檻</h2><p>新增審閱模組：只用合成病例。原版 DKD 模組保留；以下不寫入 KPI 或個案紀錄，不產生醫囑。</p>
+<h3>6.3｜GMI 代理指標</h3><p>HbA1c 不可取得或不可靠時，使用 CGM 報告的 GMI、平均血糖及 TIR 一併評估。14 天與有效率 70% 為本草案品質門檻；不是糖尿病診斷替代。</p>
+<div id="gmiFields"></div><output id="gmiResult"></output>
+<h3>11.6d (2026) / 11.10c (2027)｜RAS 變化比較</h3><p>Scr 上升 30% 與 eGFR 下降 30% 非等價。安全條件須確認無容積不足、急性腎損傷、重要高血鉀或症狀性低血壓等；不同結果轉人工審閱，不自動停藥。</p><div id="rasFields"></div><output id="rasResult"></output>
+<h3>9.20｜短期胰島素評估</h3><p>成人 T2DM、症狀性或明顯高血糖時評估，疑似危象優先處理。沒有觸發不代表不需胰島素。</p><div id="insFields"></div><output id="insResult"></output>
+<p>官方來源：<a href="https://doi.org/10.2337/dc27-S006">第 6 章</a>、<a href="https://doi.org/10.2337/dc27-S009">第 9 章</a>、<a href="https://doi.org/10.2337/dc27-S011">第 11 章</a>、<a href="https://doi.org/10.2337/dc27-S013">第 13 章</a>。一般成人第 6 章與高齡第 13 章的等號不同，依族群分流，非新增院內 KPI。</p></section>
+<script id="review29logic">// ADA 2027 review module; synthetic cases only; no persistence or networking.
+function reviewGmi(x){
+ const valid=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+ if(!['unavailable','unreliable','reliable'].includes(x.a1c))return 'unknown-a1c';
+ if(x.a1c==='reliable')return 'standard';
+ if(!valid(x.days,14,365)||!valid(x.active,70,100)||!valid(x.gmi,0.1,30)||!valid(x.mean,1,1000)||!valid(x.tir,0,100)||!valid(x.tbr,0,100)||!valid(x.tbr54,0,100)||x.tir+x.tbr>100||x.tbr54>x.tbr)return 'insufficient';
+ if(!['general','older-healthy','older-complex','older-very-complex'].includes(x.group))return 'unknown-goal';
+ if(x.group==='older-very-complex')return 'individualize';
+ const low=x.tbr54>=1||(x.group==='older-complex'?x.tbr>=1:x.group==='older-healthy'?x.tbr>4:x.tbr>=4);
+ const met=x.group==='older-complex'?x.tir>=50:x.group==='older-healthy'?x.tir>=70:x.tir>70;
+ return low?'hypoglycemia-review':met?'proxy-reference-met':'proxy-reference-not-met';
+}
+function reviewRas(x){
+ const good=v=>typeof v==='number'&&Number.isFinite(v)&&v>0;
+ if(x.safety!=='clear'||x.ras!=='yes'||x.comparable!=='yes')return {status:'manual'};
+ if(![x.eg0,x.eg1,x.cr0,x.cr1].every(good))return {status:'missing'};
+ const eg=(x.eg0-x.eg1)/x.eg0*100,cr=(x.cr1-x.cr0)/x.cr0*100;
+ const newPass=eg<=30+1e-9,oldPass=cr<=30+1e-9;
+ return {status:newPass&&oldPass?'thresholds-met':newPass!==oldPass?'discordant-review':'review',eg,cr,newPass,oldPass};
+}
+function reviewInsulin(x){
+ const valid=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+ if(x.crisis==='yes')return 'urgent';
+ if(x.adultT2!=='yes'||x.crisis!=='no')return 'manual';
+ if(x.symptoms==='yes'||(valid(x.a1c,0.1,30)&&x.a1c>10)||(valid(x.bg,1,2000)&&x.bg>=300))return 'consider';
+ if(x.symptoms!=='no'||!valid(x.a1c,0.1,30)||!valid(x.bg,1,2000))return 'missing';
+ return 'threshold-not-triggered';
+}
+</script><script>
+(()=>{const messages={"unknown-a1c":"確認 HbA1c 可靠性",standard:"HbA1c 可使用；依原個別化血糖評估",insufficient:"資料不足或不合理，先補齊或核對報告", "unknown-goal":"先確認目標族群",individualize:"極複雜健康：依症狀及低血糖個別化", "hypoglycemia-review":"優先複評低血糖風險", "proxy-reference-met":"符合本模組參考 CGM 門檻；GMI 不等同 HbA1c", "proxy-reference-not-met":"未達本模組參考 TIR，依個別目標複評",manual:"需人工覆核安全條件及適用性",missing:"資料不足", "thresholds-met":"兩版數值門檻均符合；仍須臨床複評", "discordant-review":"兩版判定不同；人工覆核",review:"超過兩版數值門檻，查因",urgent:"疑似危象：立即臨床評估",consider:"考慮胰島素（可為短期），由醫師評估", "threshold-not-triggered":"未觸發此條數值或症狀門檻"};
+function make(id,out,fields,fn){const root=document.getElementById(id);root.style.display='grid';root.style.gridTemplateColumns='repeat(auto-fit,minmax(180px,1fr))';root.style.gap='8px';const controls={};for(const [key,title,options] of fields){const label=document.createElement('label');label.textContent=title;const el=document.createElement(options?'select':'input');if(options){for(const [value,name] of options){const o=document.createElement('option');o.value=value;o.textContent=name;el.append(o)}}else{el.type='number';el.step='any';el.min='0'}controls[key]=el;label.append(el);root.append(label)}function run(){const x={};for(const [key,el] of Object.entries(controls))x[key]=el.tagName==='SELECT'?el.value:el.value===''?null:Number(el.value);const a=fn(x);let s=typeof a==='string'?a:a.status;document.getElementById(out).textContent=(messages[s]||s)+(typeof a==='object'&&Number.isFinite(a.eg)?`；eGFR 降幅 ${a.eg.toFixed(2)}%，Scr 升幅 ${a.cr.toFixed(2)}%`:'')}root.addEventListener('input',run);run()}
+const yn=[['','待確認'],['yes','是'],['no','否']];
+make('gmiFields','gmiResult',[['a1c','HbA1c 狀態',[['','待確認'],['unavailable','無法取得'],['unreliable','不可靠'],['reliable','可靠']]],['group','參考族群',[['','待確認'],['general','一般成人'],['older-healthy','健康高齡'],['older-complex','複雜高齡'],['older-very-complex','極複雜高齡']]],['days','CGM 天數'],['active','有效率 %'],['gmi','報告 GMI %'],['mean','平均血糖 mg/dL'],['tir','TIR %'],['tbr','TBR <70 %'],['tbr54','TBR <54 %']],reviewGmi);
+make('rasFields','rasResult',[['ras','已用 RAS 阻斷劑',yn],['safety','安全條件',[['','待確認'],['clear','已排除上述風險'],['risk','存在風險']]],['comparable','兩次估算方法可比且非急性期',yn],['eg0','基期 eGFR'],['eg1','追蹤 eGFR'],['cr0','基期 Scr mg/dL'],['cr1','追蹤 Scr mg/dL']],reviewRas);
+make('insFields','insResult',[['adultT2','成人 T2DM',yn],['crisis','疑似高血糖危象',yn],['symptoms','高血糖症狀',yn],['a1c','HbA1c %'],['bg','血糖 mg/dL']],reviewInsulin);
+})();</script>
+<section id="review30"><h2>新增：科技與低血糖安全複評（12/30）</h2><p>僅供合成病例及人工審查；不生成醫囑、不連接資料庫。新增規則為 ADA 2027 推薦的院內操作草案。</p>
+<h3>CGM 適用性與安全（7.18、7.12／11.8、7.13）</h3><div id="tech30"></div><p id="tech30out" aria-live="polite"></p>
+<h3>Glucagon 救援準備（6.17）</h3><div id="gluc30"></div><p id="gluc30out" aria-live="polite"></p>
+<h3>眼底追蹤（12.5a–b）</h3><div id="eye30"></div><p id="eye30out" aria-live="polite"></p>
+<details><summary>依據與限制</summary><p>2026 7.15：胰島素 A；非胰島素低血糖風險或有助管理 C。2027 7.18：胰島素 A；其他治療成人 A、兒少 E；選擇裝置 B。CKD／透析 7.12、11.8 成人 C、兒少 E，不代表每一裝置均核准或可直接啟用。7.13 A*：確認準確性、干擾、核准及警告。7.15 A：保留 BGM。</p><p>2026 6.16：胰島素或高度低血糖風險者開立 glucagon A；2027 6.17：明確救援情境 A；可實際由他人施救 B 或即時 CGM 通知且附近有人可施救 E；免調配製劑 B。缺乏施救者時需建立應變計畫，不能解讀為禁用。嚴重低血糖立即依急救流程處理；吞嚥不安全勿口服。</p><p>2026 12.5 B：無病變且血糖達標可考慮 1–2 年；2027 12.5b B：非妊娠、至少一次年度眼檢無病變且血糖指標達標可考慮 2 年。12.5a B：有病變至少每年，進展或威脅視力者更頻繁。初診或未檢查者按 12.3–4。妊娠另走專屬流程。</p><p><a href="https://doi.org/10.2337/dc27-S007">第7章</a>　<a href="https://doi.org/10.2337/dc27-S006">第6章</a>　<a href="https://doi.org/10.2337/dc27-S012">第12章</a>　<a href="https://doi.org/10.2337/dc27-S011">第11章</a>。安全檢核為院內設計，並非 ADA 強制品質達標率。</p></details></section>
+<script id="review30logic">
+function tech30(x){
+ if(x.dm!=='yes'||!['adult','youth'].includes(x.age))return 'manual';
+ if(x.device==='unsafe'||x.bgm==='no')return 'safety';
+ if(x.device!=='clear'||x.bgm!=='yes')return 'verify';
+ if(x.therapy==='insulin')return 'insulin-A';
+ if(x.therapy==='other')return x.age==='adult'?'other-A':'other-E';
+ if(x.ckd==='yes')return x.age==='adult'?'ckd-C':'ckd-E';
+ return 'manual';
+}
+function gluc30(x){
+ if(x.severe==='yes')return x.oral==='yes'?'emergency':'emergency-no-oral';
+ if(x.severe!=='no')return 'verify';
+ if(x.risk==='no')return 'not-triggered';
+ if(x.risk!=='yes')return 'verify';
+ if(x.responder==='yes')return 'responder-B';
+ if(x.responder==='no'&&x.remote==='yes')return 'remote-E';
+ return 'plan';
+}
+function eye30(x){
+ if(x.progress==='yes')return 'specialist';
+ if(x.preg==='yes')return 'pregnancy';
+ if(x.preg!=='no')return 'verify';
+ if(x.retin==='yes')return x.progress==='no'?'annual':'specialist';
+ if(x.preg!=='no'||x.retin!=='no'||x.prior!=='yes'||x.gly==='')return 'verify';
+ if(x.gly==='yes'&&x.progress==='no')return 'biennial-option';
+ return 'annual-review';
+}
+</script><script>
+(()=>{const yn=[['','待確認'],['yes','是'],['no','否']];const msg={manual:'需人工評估，不自動排除或啟用',safety:'先處理裝置警告或備援血糖監測缺口',verify:'資料不足，先確認', 'insulin-A':'CGM 評估：胰島素治療 A', 'other-A':'CGM 評估：成人其他治療 A','other-E':'CGM 評估：兒少其他治療 E','ckd-C':'CKD／透析科技評估：成人 C','ckd-E':'CKD／透析科技評估：兒少 E','emergency-no-oral':'立即啟動急救；勿口服，依流程使用 glucagon 或醫療端靜脈葡萄糖','emergency':'立即啟動急救，依吞嚥及臨床狀態處理','not-triggered':'未觸發本項處方準備評估','responder-B':'評估開立與施救者教育（B）','remote-E':'評估開立及即時通知施救計畫（E）',plan:'建立救援及聯絡計畫，人工評估開立，非禁忌',specialist:'眼科加速評估，頻率由眼科決定',pregnancy:'妊娠專屬眼科追蹤',annual:'至少每年眼底檢查', 'biennial-option':'可考慮每兩年一次；非強制延後','annual-review':'不自動延長，依眼科及個別風險評估'};
+function build(id,out,fields,fn){const root=document.getElementById(id);root.style.display='grid';root.style.gridTemplateColumns='repeat(auto-fit,minmax(180px,1fr))';root.style.gap='8px';const controls={};for(const [k,t,opts] of fields){const label=document.createElement('label');label.textContent=t;const el=document.createElement('select');for(const [v,n] of opts){const o=document.createElement('option');o.value=v;o.textContent=n;el.append(o)}controls[k]=el;label.append(el);root.append(label)}function render(){const x=Object.fromEntries(Object.entries(controls).map(([k,e])=>[k,e.value]));document.getElementById(out).textContent=msg[fn(x)]+(id==='tech30'&&x.ckd==='yes'&&['adult','youth'].includes(x.age)?'；另依 7.12／11.8 個別評估 CGM／AID（成人 C、兒少 E），核對裝置仿單與操作能力。':'')}root.addEventListener('change',render);render()}
+build('tech30','tech30out',[['dm','已確認糖尿病',yn],['age','族群',[['','待確認'],['adult','成人'],['youth','兒少']]],['therapy','目前治療',[['','待確認'],['insulin','胰島素'],['other','其他糖尿病治療'],['none','無／尚未開始']]],['ckd','CKD 或透析',yn],['device','裝置適用性與安全',[['','待確認'],['clear','已核對'],['unsafe','存在安全疑慮']]],['bgm','有備援 BGM',yn]],tech30);
+build('gluc30','gluc30out',[['severe','目前嚴重低血糖（需他人協助）',yn],['oral','可安全口服且願意',yn],['risk','胰島素或高度低血糖風險',yn],['responder','可實際由他人施救',yn],['remote','即時 CGM 通知且附近人員可立即施救',yn]],gluc30);
+build('eye30','eye30out',[['preg','妊娠',yn],['retin','已有視網膜病變',yn],['progress','進展或威脅視力',yn],['prior','至少一次年度眼檢無病變',yn],['gly','血糖指標在個別目標內',yn]],eye30);
+})();</script>
+</html>
